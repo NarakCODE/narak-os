@@ -1,0 +1,79 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "./node_modules/systomic/configs/recommended.json",
+    "./node_modules/systomic/configs/suggestions.json"
+  ],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.turbo/**",
+    "**/.agents/**",
+    "**/routeTree.gen.ts"
+  ],
+  "settings": {
+    "systomic": {
+      "alias": { "@/": "src/" },
+      "packages": ["@personal-os/ui"]
+    }
+  },
+  "rules": {
+    "systomic/prefer-temporal": "off",
+    "systomic/prefer-temporal-over-libraries": "warn",
+    "systomic/animated-text-swap": "off",
+    "systomic/animation-duration": [
+      "warn",
+      {
+        "limits": { "toast": 500 },
+        "components": { "CommandPalette": "modal" }
+      }
+    ],
+    "systomic/no-hardcoded-values": [
+      "warn",
+      { "ignoreElements": ["svg"] }
+    ],
+    "systomic/required-parts": [
+      "error",
+      {
+        "parts": {
+          "Dialog": ["DialogContent", "DialogTitle"],
+          "Sheet": ["SheetContent", "SheetTitle"],
+          "Avatar": ["AvatarFallback"]
+        }
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["apps/web/**"],
+      "rules": {
+        "systomic/no-hardcoded-values": [
+          "warn",
+          {
+            "ignore": ["src/components/ui/**"],
+            "ignoreElements": ["svg"]
+          }
+        ],
+        "systomic/prefer-component": [
+          "error",
+          {
+            "ignore": ["src/components/ui/**"],
+            "sources": ["src/components/ui/**/*.tsx", "../../packages/ui/src/**/*.tsx"]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/components/ui/**"],
+      "rules": {
+        "systomic/prefer-transition": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/**"],
+      "rules": {
+        "systomic/no-hardcoded-values": "off",
+        "systomic/prefer-component": "off"
+      }
+    }
+  ]
+}

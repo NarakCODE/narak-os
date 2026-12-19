@@ -1,0 +1,15 @@
+DATABASE_URL=postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/neondb?sslmode=require
+BETTER_AUTH_SECRET=replace-with-32-plus-random-bytes-hex
+BETTER_AUTH_URL=http://localhost:8787
+APP_ORIGIN=http://localhost:5173
+OWNER_EMAIL=you@example.com
+DEFAULT_TIMEZONE=Asia/Phnom_Penh
+GITHUB_CLIENT_ID=replace-with-github-client-id
+GITHUB_CLIENT_SECRET=replace-with-github-client-secret
+R2_ACCOUNT_ID=
+R2_BUCKET_NAME=personal-os-files
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_ALLOWED_USER_IDS=

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="NarakOS" />
+    <meta name="apple-mobile-web-app-title" content="NarakOS" />
+    <meta
+      name="description"
+      content="Single-owner, keyboard-first personal operating system for daily focus, capture, projects, and notes."
+    />
+    <meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>NarakOS</title>
+    <script>
+      (function () {
+        var mode = localStorage.getItem('personal-os-theme') || 'system';
+        var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        var meta = document.querySelector('meta[name="theme-color"][data-active]') || document.createElement('meta');
+        meta.name = 'theme-color';
+        meta.setAttribute('data-active', 'true');
+        meta.content = dark ? '#0a0a0a' : '#f7f7f7';
+        if (!meta.parentNode) document.head.appendChild(meta);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
