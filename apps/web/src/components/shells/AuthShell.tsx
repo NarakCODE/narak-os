@@ -65,7 +65,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <BrandLockup size="md" showSubtitle />
           <Badge variant="secondary">
             <ShieldCheckIcon data-icon="inline-start" weight="fill" aria-hidden="true" />
-            Owner-locked
+            Invite-only
           </Badge>
         </div>
 
@@ -102,7 +102,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="relative flex items-center justify-between gap-3 border-t border-border/70 pt-5 text-xs text-muted-foreground">
-          <span>Single-owner authentication</span>
+          <span>Invite-only access</span>
           <span className="tabular-nums">GitHub OAuth · Passkey</span>
         </div>
       </aside>
@@ -142,7 +142,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </main>
 
         <footer className="flex shrink-0 items-center justify-center px-4 py-4 text-xs text-muted-foreground">
-          <span>Protected by {BRAND.name} owner verification</span>
+          <span>Protected by {BRAND.name} verified sign-in</span>
         </footer>
       </div>
     </div>

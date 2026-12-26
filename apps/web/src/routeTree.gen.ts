@@ -11,14 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/_auth'
-import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
-import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
-import { Route as DashboardInboxRouteImport } from './routes/dashboard/inbox'
-import { Route as DashboardNotesRouteImport } from './routes/dashboard/notes'
-import { Route as DashboardProjectsRouteImport } from './routes/dashboard/projects'
-import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
-import { Route as DashboardTasksRouteImport } from './routes/dashboard/tasks'
+import { Route as DashboardSplatRouteImport } from './routes/dashboard.$'
+import { Route as WWorkspaceSlugRouteImport } from './routes/w.$workspaceSlug'
+import { Route as AuthInviteTokenRouteImport } from './routes/_auth/invite.$token'
+import { Route as WWorkspaceSlugIndexRouteImport } from './routes/w.$workspaceSlug/index'
+import { Route as WWorkspaceSlugInboxRouteImport } from './routes/w.$workspaceSlug/inbox'
+import { Route as WWorkspaceSlugNotesRouteImport } from './routes/w.$workspaceSlug/notes'
+import { Route as WWorkspaceSlugProjectsRouteImport } from './routes/w.$workspaceSlug/projects'
+import { Route as WWorkspaceSlugSettingsRouteImport } from './routes/w.$workspaceSlug/settings'
+import { Route as WWorkspaceSlugTasksRouteImport } from './routes/w.$workspaceSlug/tasks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,121 +31,144 @@ const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => AuthRoute,
 } as any)
-const DashboardIndexRoute = DashboardIndexRouteImport.update({
+const DashboardSplatRoute = DashboardSplatRouteImport.update({
+  id: '/dashboard/$',
+  path: '/dashboard/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WWorkspaceSlugRoute = WWorkspaceSlugRouteImport.update({
+  id: '/w/$workspaceSlug',
+  path: '/w/$workspaceSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthInviteTokenRoute = AuthInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => AuthRoute,
+} as any)
+const WWorkspaceSlugIndexRoute = WWorkspaceSlugIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
-const DashboardInboxRoute = DashboardInboxRouteImport.update({
+const WWorkspaceSlugInboxRoute = WWorkspaceSlugInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
-const DashboardNotesRoute = DashboardNotesRouteImport.update({
+const WWorkspaceSlugNotesRoute = WWorkspaceSlugNotesRouteImport.update({
   id: '/notes',
   path: '/notes',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
-const DashboardProjectsRoute = DashboardProjectsRouteImport.update({
+const WWorkspaceSlugProjectsRoute = WWorkspaceSlugProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
-const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
+const WWorkspaceSlugSettingsRoute = WWorkspaceSlugSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
-const DashboardTasksRoute = DashboardTasksRouteImport.update({
+const WWorkspaceSlugTasksRoute = WWorkspaceSlugTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => WWorkspaceSlugRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRouteWithChildren
   '/login': typeof AuthLoginRoute
-  '/dashboard/inbox': typeof DashboardInboxRoute
-  '/dashboard/notes': typeof DashboardNotesRoute
-  '/dashboard/projects': typeof DashboardProjectsRoute
-  '/dashboard/settings': typeof DashboardSettingsRoute
-  '/dashboard/tasks': typeof DashboardTasksRoute
-  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/$': typeof DashboardSplatRoute
+  '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
+  '/invite/$token': typeof AuthInviteTokenRoute
+  '/w/$workspaceSlug/inbox': typeof WWorkspaceSlugInboxRoute
+  '/w/$workspaceSlug/notes': typeof WWorkspaceSlugNotesRoute
+  '/w/$workspaceSlug/projects': typeof WWorkspaceSlugProjectsRoute
+  '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
+  '/w/$workspaceSlug/tasks': typeof WWorkspaceSlugTasksRoute
+  '/w/$workspaceSlug/': typeof WWorkspaceSlugIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof AuthLoginRoute
-  '/dashboard/inbox': typeof DashboardInboxRoute
-  '/dashboard/notes': typeof DashboardNotesRoute
-  '/dashboard/projects': typeof DashboardProjectsRoute
-  '/dashboard/settings': typeof DashboardSettingsRoute
-  '/dashboard/tasks': typeof DashboardTasksRoute
-  '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/$': typeof DashboardSplatRoute
+  '/invite/$token': typeof AuthInviteTokenRoute
+  '/w/$workspaceSlug/inbox': typeof WWorkspaceSlugInboxRoute
+  '/w/$workspaceSlug/notes': typeof WWorkspaceSlugNotesRoute
+  '/w/$workspaceSlug/projects': typeof WWorkspaceSlugProjectsRoute
+  '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
+  '/w/$workspaceSlug/tasks': typeof WWorkspaceSlugTasksRoute
+  '/w/$workspaceSlug': typeof WWorkspaceSlugIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteWithChildren
-  '/dashboard': typeof DashboardRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
-  '/dashboard/inbox': typeof DashboardInboxRoute
-  '/dashboard/notes': typeof DashboardNotesRoute
-  '/dashboard/projects': typeof DashboardProjectsRoute
-  '/dashboard/settings': typeof DashboardSettingsRoute
-  '/dashboard/tasks': typeof DashboardTasksRoute
-  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/$': typeof DashboardSplatRoute
+  '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
+  '/_auth/invite/$token': typeof AuthInviteTokenRoute
+  '/w/$workspaceSlug/inbox': typeof WWorkspaceSlugInboxRoute
+  '/w/$workspaceSlug/notes': typeof WWorkspaceSlugNotesRoute
+  '/w/$workspaceSlug/projects': typeof WWorkspaceSlugProjectsRoute
+  '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
+  '/w/$workspaceSlug/tasks': typeof WWorkspaceSlugTasksRoute
+  '/w/$workspaceSlug/': typeof WWorkspaceSlugIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/dashboard'
     | '/login'
-    | '/dashboard/inbox'
-    | '/dashboard/notes'
-    | '/dashboard/projects'
-    | '/dashboard/settings'
-    | '/dashboard/tasks'
-    | '/dashboard/'
+    | '/dashboard/$'
+    | '/w/$workspaceSlug'
+    | '/invite/$token'
+    | '/w/$workspaceSlug/inbox'
+    | '/w/$workspaceSlug/notes'
+    | '/w/$workspaceSlug/projects'
+    | '/w/$workspaceSlug/settings'
+    | '/w/$workspaceSlug/tasks'
+    | '/w/$workspaceSlug/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
-    | '/dashboard/inbox'
-    | '/dashboard/notes'
-    | '/dashboard/projects'
-    | '/dashboard/settings'
-    | '/dashboard/tasks'
-    | '/dashboard'
+    | '/dashboard/$'
+    | '/invite/$token'
+    | '/w/$workspaceSlug/inbox'
+    | '/w/$workspaceSlug/notes'
+    | '/w/$workspaceSlug/projects'
+    | '/w/$workspaceSlug/settings'
+    | '/w/$workspaceSlug/tasks'
+    | '/w/$workspaceSlug'
   id:
     | '__root__'
     | '/'
     | '/_auth'
-    | '/dashboard'
     | '/_auth/login'
-    | '/dashboard/inbox'
-    | '/dashboard/notes'
-    | '/dashboard/projects'
-    | '/dashboard/settings'
-    | '/dashboard/tasks'
-    | '/dashboard/'
+    | '/dashboard/$'
+    | '/w/$workspaceSlug'
+    | '/_auth/invite/$token'
+    | '/w/$workspaceSlug/inbox'
+    | '/w/$workspaceSlug/notes'
+    | '/w/$workspaceSlug/projects'
+    | '/w/$workspaceSlug/settings'
+    | '/w/$workspaceSlug/tasks'
+    | '/w/$workspaceSlug/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
-  DashboardRoute: typeof DashboardRouteWithChildren
+  DashboardSplatRoute: typeof DashboardSplatRoute
+  WWorkspaceSlugRoute: typeof WWorkspaceSlugRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -162,13 +187,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_auth/login': {
       id: '/_auth/login'
       path: '/login'
@@ -176,87 +194,111 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/dashboard/': {
-      id: '/dashboard/'
+    '/dashboard/$': {
+      id: '/dashboard/$'
+      path: '/dashboard/$'
+      fullPath: '/dashboard/$'
+      preLoaderRoute: typeof DashboardSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/w/$workspaceSlug': {
+      id: '/w/$workspaceSlug'
+      path: '/w/$workspaceSlug'
+      fullPath: '/w/$workspaceSlug'
+      preLoaderRoute: typeof WWorkspaceSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/invite/$token': {
+      id: '/_auth/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof AuthInviteTokenRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/w/$workspaceSlug/': {
+      id: '/w/$workspaceSlug/'
       path: '/'
-      fullPath: '/dashboard/'
-      preLoaderRoute: typeof DashboardIndexRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/'
+      preLoaderRoute: typeof WWorkspaceSlugIndexRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
-    '/dashboard/inbox': {
-      id: '/dashboard/inbox'
+    '/w/$workspaceSlug/inbox': {
+      id: '/w/$workspaceSlug/inbox'
       path: '/inbox'
-      fullPath: '/dashboard/inbox'
-      preLoaderRoute: typeof DashboardInboxRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/inbox'
+      preLoaderRoute: typeof WWorkspaceSlugInboxRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
-    '/dashboard/notes': {
-      id: '/dashboard/notes'
+    '/w/$workspaceSlug/notes': {
+      id: '/w/$workspaceSlug/notes'
       path: '/notes'
-      fullPath: '/dashboard/notes'
-      preLoaderRoute: typeof DashboardNotesRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/notes'
+      preLoaderRoute: typeof WWorkspaceSlugNotesRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
-    '/dashboard/projects': {
-      id: '/dashboard/projects'
+    '/w/$workspaceSlug/projects': {
+      id: '/w/$workspaceSlug/projects'
       path: '/projects'
-      fullPath: '/dashboard/projects'
-      preLoaderRoute: typeof DashboardProjectsRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/projects'
+      preLoaderRoute: typeof WWorkspaceSlugProjectsRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
-    '/dashboard/settings': {
-      id: '/dashboard/settings'
+    '/w/$workspaceSlug/settings': {
+      id: '/w/$workspaceSlug/settings'
       path: '/settings'
-      fullPath: '/dashboard/settings'
-      preLoaderRoute: typeof DashboardSettingsRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/settings'
+      preLoaderRoute: typeof WWorkspaceSlugSettingsRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
-    '/dashboard/tasks': {
-      id: '/dashboard/tasks'
+    '/w/$workspaceSlug/tasks': {
+      id: '/w/$workspaceSlug/tasks'
       path: '/tasks'
-      fullPath: '/dashboard/tasks'
-      preLoaderRoute: typeof DashboardTasksRouteImport
-      parentRoute: typeof DashboardRoute
+      fullPath: '/w/$workspaceSlug/tasks'
+      preLoaderRoute: typeof WWorkspaceSlugTasksRouteImport
+      parentRoute: typeof WWorkspaceSlugRoute
     }
   }
 }
 
 interface AuthRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
+  AuthInviteTokenRoute: typeof AuthInviteTokenRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
+  AuthInviteTokenRoute: AuthInviteTokenRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
-interface DashboardRouteChildren {
-  DashboardInboxRoute: typeof DashboardInboxRoute
-  DashboardNotesRoute: typeof DashboardNotesRoute
-  DashboardProjectsRoute: typeof DashboardProjectsRoute
-  DashboardSettingsRoute: typeof DashboardSettingsRoute
-  DashboardTasksRoute: typeof DashboardTasksRoute
-  DashboardIndexRoute: typeof DashboardIndexRoute
+interface WWorkspaceSlugRouteChildren {
+  WWorkspaceSlugInboxRoute: typeof WWorkspaceSlugInboxRoute
+  WWorkspaceSlugNotesRoute: typeof WWorkspaceSlugNotesRoute
+  WWorkspaceSlugProjectsRoute: typeof WWorkspaceSlugProjectsRoute
+  WWorkspaceSlugSettingsRoute: typeof WWorkspaceSlugSettingsRoute
+  WWorkspaceSlugTasksRoute: typeof WWorkspaceSlugTasksRoute
+  WWorkspaceSlugIndexRoute: typeof WWorkspaceSlugIndexRoute
 }
 
-const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardInboxRoute: DashboardInboxRoute,
-  DashboardNotesRoute: DashboardNotesRoute,
-  DashboardProjectsRoute: DashboardProjectsRoute,
-  DashboardSettingsRoute: DashboardSettingsRoute,
-  DashboardTasksRoute: DashboardTasksRoute,
-  DashboardIndexRoute: DashboardIndexRoute,
+const WWorkspaceSlugRouteChildren: WWorkspaceSlugRouteChildren = {
+  WWorkspaceSlugInboxRoute: WWorkspaceSlugInboxRoute,
+  WWorkspaceSlugNotesRoute: WWorkspaceSlugNotesRoute,
+  WWorkspaceSlugProjectsRoute: WWorkspaceSlugProjectsRoute,
+  WWorkspaceSlugSettingsRoute: WWorkspaceSlugSettingsRoute,
+  WWorkspaceSlugTasksRoute: WWorkspaceSlugTasksRoute,
+  WWorkspaceSlugIndexRoute: WWorkspaceSlugIndexRoute,
 }
 
-const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
-  DashboardRouteChildren,
+const WWorkspaceSlugRouteWithChildren = WWorkspaceSlugRoute._addFileChildren(
+  WWorkspaceSlugRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
-  DashboardRoute: DashboardRouteWithChildren,
+  DashboardSplatRoute: DashboardSplatRoute,
+  WWorkspaceSlugRoute: WWorkspaceSlugRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

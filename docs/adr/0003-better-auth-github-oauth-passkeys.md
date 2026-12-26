@@ -1,6 +1,6 @@
 # ADR-0003: Better Auth with GitHub OAuth and Optional Passkeys
 
-- **Status**: Accepted
+- **Status**: Accepted (single-owner lock superseded by [ADR-0009](0009-multi-workspace-tenancy.md))
 - **Date**: 2026-12-19
 
 ## Context

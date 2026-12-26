@@ -9,7 +9,7 @@ import {
   SunIcon,
   type Icon,
 } from '@phosphor-icons/react';
-import { DEFAULT_TIMEZONE } from '@personal-os/shared';
+import { DEFAULT_TIMEZONE, roleCan } from '@personal-os/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,13 +33,19 @@ import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { toast } from '@/components/ui/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PageHeader } from '@/components/WorkspaceChrome';
-import { BOOTSTRAP_QUERY_KEY, updateTimezone } from '@/lib/api-client';
+import {
+  InvitationsCard,
+  MembersCard,
+  WorkspaceDetailsCard,
+} from '@/components/WorkspaceSettings';
+import { SESSION_QUERY_KEY, updateTimezone } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import { BRAND } from '@/lib/brand';
 import { applyThemeMode, type ThemeMode } from '@/lib/theme';
-import { getUserInitials, useBootstrapQuery, useThemeMode } from '@/lib/workspace-meta';
+import { getUserInitials, useThemeMode } from '@/lib/workspace-meta';
+import { useBootstrapQuery, useWorkspace } from '@/lib/workspace-context';
 
-export const Route = createFileRoute('/dashboard/settings')({
+export const Route = createFileRoute('/w/$workspaceSlug/settings')({
   component: SettingsPage,
 });
 
@@ -64,6 +70,7 @@ function SettingsPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const tzId = useId();
+  const workspace = useWorkspace();
   const { data } = useBootstrapQuery();
   const theme = useThemeMode();
   const [tzInput, setTzInput] = useState(data?.user.timezone ?? DEFAULT_TIMEZONE);
@@ -81,7 +88,9 @@ function SettingsPage() {
       setTzInput(timezone);
       setTzError(null);
       toast.success(`Timezone saved: ${timezone}`);
-      void qc.invalidateQueries({ queryKey: BOOTSTRAP_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      // The timezone is per account, so "today" moves in every cached workspace.
+      void qc.invalidateQueries({ queryKey: ['workspace'] });
     },
     onError: (err) => {
       setTzError(err.message);
@@ -110,9 +119,16 @@ function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Appearance, calendar timezone, keyboard shortcuts, and workspace session."
+        description={`Manage ${workspace.name} and your own preferences.`}
       />
 
+      <section aria-label="Workspace settings" className="grid items-start gap-5 lg:grid-cols-2">
+        <WorkspaceDetailsCard />
+        <MembersCard />
+        {roleCan(workspace.role, 'members:manage') && <InvitationsCard />}
+      </section>
+
+      <h2 className="font-heading text-base font-medium text-foreground">Your preferences</h2>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -208,7 +224,7 @@ function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Account</CardTitle>
-            <CardDescription>Owner-locked workspace session.</CardDescription>
+            <CardDescription>Used across all of your workspaces.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">

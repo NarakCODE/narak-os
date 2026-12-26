@@ -1,4 +1,5 @@
 import type { RecurrenceRule } from './dates';
+import type { WorkspaceSummary } from './workspaces';
 
 export const TASK_STATUSES = ['todo', 'in_progress', 'blocked', 'done', 'canceled'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -106,6 +107,7 @@ export interface DailyLogSummary {
 
 export interface BootstrapPayload {
   user: SessionUser;
+  workspace: WorkspaceSummary;
   serverDate: string;
   areas: AreaSummary[];
   projects: ProjectSummary[];

@@ -1,5 +1,6 @@
 import { createMiddleware } from 'hono/factory';
-import { createAuth, isAuthConfigured } from '../auth';
+import { isAuthConfigured } from '../auth';
+import type { AppDeps } from '../deps';
 import type { AppEnv } from '../env';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { ApiErrorBody } from '@personal-os/shared';
@@ -20,32 +21,29 @@ export function errorResponse(
   });
 }
 
-export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
-  if (!isAuthConfigured(c.env)) {
-    return errorResponse(503, 'AUTH_UNCONFIGURED', 'Authentication environment is not configured.');
-  }
-  const auth = createAuth(c.env);
-  const result = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!result) {
-    return errorResponse(401, 'UNAUTHORIZED', 'Sign in is required.');
-  }
-  const ownerEmail = c.env.OWNER_EMAIL?.trim().toLowerCase();
-  if (!ownerEmail || result.user.email.trim().toLowerCase() !== ownerEmail) {
-    return errorResponse(403, 'FORBIDDEN', 'Account is not authorized for this workspace.');
-  }
-
-  const timezone =
-    'timezone' in result.user && typeof result.user.timezone === 'string'
-      ? result.user.timezone
-      : (c.env.DEFAULT_TIMEZONE ?? DEFAULT_TIMEZONE);
-
-  c.set('sessionUser', {
-    id: result.user.id,
-    email: result.user.email,
-    name: result.user.name,
-    image: result.user.image ?? null,
-    timezone,
+/** Who may hold an account is decided at registration (see auth.ts); this only proves identity. */
+export function requireSession(deps: AppDeps) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    if (!isAuthConfigured(c.env)) {
+      return errorResponse(503, 'AUTH_UNCONFIGURED', 'Authentication environment is not configured.');
+    }
+    const session = await deps.getSession(c.env, c.req.raw.headers);
+    if (!session) {
+      return errorResponse(401, 'UNAUTHORIZED', 'Sign in is required.');
+    }
+    const { user } = session;
+    c.set('sessionUser', {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      image: user.image ?? null,
+      timezone:
+        typeof user.timezone === 'string'
+          ? user.timezone
+          : (c.env.DEFAULT_TIMEZONE ?? DEFAULT_TIMEZONE),
+    });
+    c.set('sessionId', session.sessionId);
+    c.set('db', deps.getDb(c.env));
+    await next();
   });
-  c.set('sessionId', result.session.id);
-  await next();
-});
+}

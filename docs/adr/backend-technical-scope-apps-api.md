@@ -10,6 +10,8 @@
 | **Budget Ceiling** | \$0/month (Workers Free 10 ms CPU budget, Neon Free 100 CU-hr/mo, R2 10 GB) |
 | **Status** | Ready to Scaffold (Milestone 1) |
 
+> **Superseded in part by [ADR-0009](0009-multi-workspace-tenancy.md).** Content endpoints now belong under `/api/workspaces/:workspaceId`, are scoped by `workspace_id`, and are authorized by membership instead of the single-owner gate.
+
 ---
 
 ## 1. Scope Boundaries

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
   ArrowsClockwiseIcon,
+  BuildingsIcon,
   CheckSquareIcon,
   GearSixIcon,
   KanbanIcon,
@@ -19,6 +20,7 @@ import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { cn } from '@/lib/utils';
 import { applyThemeMode, type ThemeMode } from '@/lib/theme';
 import { NAV_ITEMS, type WorkspaceRoutePath } from '@/lib/workspace-meta';
+import { useSessionQuery, useSwitchWorkspace, useWorkspace } from '@/lib/workspace-context';
 
 interface CommandItem {
   id: string;
@@ -49,6 +51,9 @@ export function CommandPalette({
   onAnnounce: (message: string) => void;
 }) {
   const navigate = useNavigate();
+  const { slug: workspaceSlug, id: workspaceId } = useWorkspace();
+  const workspaces = useSessionQuery().data?.workspaces;
+  const switchWorkspace = useSwitchWorkspace();
   const inputRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
   const [query, setQuery] = useState('');
@@ -57,7 +62,7 @@ export function CommandPalette({
   const items = useMemo<CommandItem[]>(() => {
     const go = (to: WorkspaceRoutePath) => {
       onOpenChange(false);
-      void navigate({ to });
+      void navigate({ to, params: { workspaceSlug } });
     };
 
     const navCommands: CommandItem[] = [
@@ -77,7 +82,7 @@ export function CommandPalette({
         shortcut: ['G', 'S'],
         icon: GearSixIcon,
         keywords: 'go navigate settings preferences timezone appearance account',
-        onSelect: () => go('/dashboard/settings'),
+        onSelect: () => go('/w/$workspaceSlug/settings'),
       },
     ];
 
@@ -91,7 +96,7 @@ export function CommandPalette({
         meta: t.dueDate ? `Due ${t.dueDate}` : t.status.replace('_', ' '),
         icon: CheckSquareIcon,
         keywords: `task ${t.title.toLowerCase()} ${t.priority}`,
-        onSelect: () => go('/dashboard/tasks'),
+        onSelect: () => go('/w/$workspaceSlug/tasks'),
       }));
 
     const projectCommands: CommandItem[] = (data?.projects ?? []).slice(0, 6).map((p) => ({
@@ -101,7 +106,7 @@ export function CommandPalette({
       meta: p.status,
       icon: KanbanIcon,
       keywords: `project ${p.title.toLowerCase()} ${p.status} ${p.health}`,
-      onSelect: () => go('/dashboard/projects'),
+      onSelect: () => go('/w/$workspaceSlug/projects'),
     }));
 
     const noteCommands: CommandItem[] = (data?.pinnedNotes ?? []).slice(0, 6).map((n) => ({
@@ -111,8 +116,23 @@ export function CommandPalette({
       meta: 'Pinned',
       icon: NoteBlankIcon,
       keywords: `note ${n.title.toLowerCase()}`,
-      onSelect: () => go('/dashboard/notes'),
+      onSelect: () => go('/w/$workspaceSlug/notes'),
     }));
+
+    const workspaceCommands: CommandItem[] = (workspaces ?? [])
+      .filter((w) => w.id !== workspaceId)
+      .map((w) => ({
+        id: `workspace-${w.id}`,
+        group: 'Switch workspace',
+        label: w.name,
+        meta: w.slug,
+        icon: BuildingsIcon,
+        keywords: `switch workspace ${w.name.toLowerCase()} ${w.slug}`,
+        onSelect: () => {
+          onOpenChange(false);
+          switchWorkspace(w);
+        },
+      }));
 
     const setTheme = (mode: ThemeMode) => {
       applyThemeMode(mode);
@@ -173,8 +193,27 @@ export function CommandPalette({
       },
     ];
 
-    return [...navCommands, ...taskCommands, ...projectCommands, ...noteCommands, ...actionCommands];
-  }, [currentTheme, data, navigate, onAnnounce, onOpenChange, onRefresh, onToggleSidebar]);
+    return [
+      ...navCommands,
+      ...workspaceCommands,
+      ...taskCommands,
+      ...projectCommands,
+      ...noteCommands,
+      ...actionCommands,
+    ];
+  }, [
+    currentTheme,
+    data,
+    navigate,
+    onAnnounce,
+    onOpenChange,
+    onRefresh,
+    onToggleSidebar,
+    switchWorkspace,
+    workspaceId,
+    workspaceSlug,
+    workspaces,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

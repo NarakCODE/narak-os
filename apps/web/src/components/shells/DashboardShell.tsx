@@ -29,6 +29,7 @@ import { toast } from '@/components/ui/toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { BrandLockup } from '@/components/Brand';
 import { CommandPalette } from '@/components/CommandPalette';
+import { WorkspaceSwitcher } from '@/components/WorkspaceSwitcher';
 import { formatPageTitle } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { cycleThemeMode, type ThemeMode } from '@/lib/theme';
@@ -37,10 +38,11 @@ import {
   ROUTE_META,
   formatCalendarDate,
   getUserInitials,
-  useBootstrapQuery,
+  toWorkspaceRoute,
   useThemeMode,
   type WorkspaceRoutePath,
 } from '@/lib/workspace-meta';
+import { useBootstrapQuery, useWorkspace } from '@/lib/workspace-context';
 
 const SIDEBAR_STORAGE_KEY = 'personal-os-sidebar-collapsed';
 
@@ -79,13 +81,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [announcement, setAnnouncement] = useState('');
 
   const themeMode = useThemeMode();
-  const bootstrapQuery = useBootstrapQuery(true);
+  const bootstrapQuery = useBootstrapQuery();
   const mainRef = useRef<HTMLElement>(null);
   const hasMountedRef = useRef(false);
   const pendingChordRef = useRef<number | null>(null);
 
-  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  const routeKey = (normalizedPath in ROUTE_META ? normalizedPath : '/dashboard') as WorkspaceRoutePath;
+  const workspace = useWorkspace();
+  const workspaceSlug = workspace.slug;
+  const routeKey = toWorkspaceRoute(pathname);
   const currentRoute = ROUTE_META[routeKey];
 
   const announce = useCallback((message: string) => {
@@ -124,23 +127,30 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [announce, themeMode]);
 
   useEffect(() => {
-    document.title = formatPageTitle(currentRoute.title);
+    document.title = formatPageTitle(`${currentRoute.title} · ${workspace.name}`);
     if (hasMountedRef.current) {
       mainRef.current?.focus({ preventScroll: true });
       setMobileDrawerOpen(false);
     } else {
       hasMountedRef.current = true;
     }
-  }, [currentRoute.title, pathname]);
+  }, [currentRoute.title, pathname, workspace.name]);
+
+  const announcedWorkspaceRef = useRef(workspace.id);
+  useEffect(() => {
+    if (announcedWorkspaceRef.current === workspace.id) return;
+    announcedWorkspaceRef.current = workspace.id;
+    announce(`Switched to ${workspace.name}`);
+  }, [announce, workspace.id, workspace.name]);
 
   useEffect(() => {
     const chordMap: Record<string, WorkspaceRoutePath> = {
-      t: '/dashboard',
-      i: '/dashboard/inbox',
-      k: '/dashboard/tasks',
-      p: '/dashboard/projects',
-      n: '/dashboard/notes',
-      s: '/dashboard/settings',
+      t: '/w/$workspaceSlug',
+      i: '/w/$workspaceSlug/inbox',
+      k: '/w/$workspaceSlug/tasks',
+      p: '/w/$workspaceSlug/projects',
+      n: '/w/$workspaceSlug/notes',
+      s: '/w/$workspaceSlug/settings',
     };
 
     function onKeyDown(e: KeyboardEvent) {
@@ -172,7 +182,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         const dest = chordMap[key];
         if (dest) {
           e.preventDefault();
-          void navigate({ to: dest });
+          void navigate({ to: dest, params: { workspaceSlug } });
         }
         return;
       }
@@ -189,7 +199,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       window.removeEventListener('keydown', onKeyDown);
       if (pendingChordRef.current !== null) window.clearTimeout(pendingChordRef.current);
     };
-  }, [mobileDrawerOpen, navigate, paletteOpen, toggleSidebar]);
+  }, [mobileDrawerOpen, navigate, paletteOpen, toggleSidebar, workspaceSlug]);
 
   const data = bootstrapQuery.data;
   const inboxCount = data?.inbox.length ?? 0;
@@ -199,10 +209,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const pinnedNotes = data?.pinnedNotes ?? [];
 
   const navCounts: Partial<Record<WorkspaceRoutePath, number>> = {
-    '/dashboard/inbox': inboxCount,
-    '/dashboard/tasks': openTasksCount,
-    '/dashboard/projects': activeProjects.length,
-    '/dashboard/notes': pinnedNotes.length,
+    '/w/$workspaceSlug/inbox': inboxCount,
+    '/w/$workspaceSlug/tasks': openTasksCount,
+    '/w/$workspaceSlug/projects': activeProjects.length,
+    '/w/$workspaceSlug/notes': pinnedNotes.length,
   };
 
   function renderSidebarContent(isCollapsed: boolean, onNavigate?: () => void) {
@@ -211,7 +221,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3">
           {!isCollapsed && (
             <Link
-              to="/dashboard"
+              to="/w/$workspaceSlug"
+              params={{ workspaceSlug }}
               onClick={onNavigate}
               className="flex min-w-0 items-center rounded-xl py-1 transition-opacity duration-150 ease-[var(--ease-out)] hover:opacity-85"
             >
@@ -245,7 +256,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        <div className="px-2.5 pb-2">
+        <div className="flex flex-col gap-2 px-2.5 pb-2">
+          <WorkspaceSwitcher collapsed={isCollapsed} onNavigate={onNavigate} />
           <button
             type="button"
             onClick={() => {
@@ -278,11 +290,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {NAV_ITEMS.map(({ to, label, icon: IconComp }) => {
               const count = navCounts[to] ?? 0;
               const isActive =
-                to === '/dashboard' ? normalizedPath === '/dashboard' : normalizedPath.startsWith(to);
+                routeKey === to;
               const linkNode = (
                 <Link
                   to={to}
-                  activeOptions={{ exact: to === '/dashboard' }}
+                  params={{ workspaceSlug }}
+                  activeOptions={{ exact: to === '/w/$workspaceSlug' }}
                   onClick={onNavigate}
                   aria-label={isCollapsed ? label : undefined}
                   className={cn(
@@ -298,13 +311,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {!isCollapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
                   {!isCollapsed && count > 0 && (
                     <Badge
-                      variant={to === '/dashboard/inbox' ? 'default' : 'secondary'}
+                      variant={to === '/w/$workspaceSlug/inbox' ? 'default' : 'secondary'}
                       className="tabular-nums"
                     >
                       {count}
                     </Badge>
                   )}
-                  {isCollapsed && to === '/dashboard/inbox' && inboxCount > 0 && (
+                  {isCollapsed && to === '/w/$workspaceSlug/inbox' && inboxCount > 0 && (
                     <span
                       aria-hidden="true"
                       className="absolute top-1.5 end-1.5 size-1.5 rounded-full bg-brand"
@@ -342,7 +355,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 activeProjects.slice(0, 4).map((project) => (
                   <Link
                     key={project.id}
-                    to="/dashboard/projects"
+                    to="/w/$workspaceSlug/projects"
+                    params={{ workspaceSlug }}
                     onClick={onNavigate}
                     className="flex h-8 items-center gap-2 rounded-xl ps-3 pe-2 text-xs text-muted-foreground transition-[background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   >
@@ -373,7 +387,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               {pinnedNotes.slice(0, 3).map((note) => (
                 <Link
                   key={note.id}
-                  to="/dashboard/notes"
+                  to="/w/$workspaceSlug/notes"
+                  params={{ workspaceSlug }}
                   onClick={onNavigate}
                   className="flex h-8 items-center gap-2 rounded-xl ps-3 pe-2 text-xs text-muted-foreground transition-[background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 >
@@ -388,7 +403,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="flex shrink-0 flex-col gap-1.5 p-2.5">
           <Separator className="mb-1 opacity-70" />
           <Link
-            to="/dashboard/settings"
+            to="/w/$workspaceSlug/settings"
+            params={{ workspaceSlug }}
             onClick={onNavigate}
             aria-label={isCollapsed ? 'Settings' : undefined}
             className={cn(
@@ -398,7 +414,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           >
             <GearSixIcon
               className="size-4 shrink-0"
-              weight={normalizedPath === '/dashboard/settings' ? 'fill' : 'regular'}
+              weight={routeKey === '/w/$workspaceSlug/settings' ? 'fill' : 'regular'}
               aria-hidden="true"
             />
             {!isCollapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
@@ -406,7 +422,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
           {data ? (
             <Link
-              to="/dashboard/settings"
+              to="/w/$workspaceSlug/settings"
+              params={{ workspaceSlug }}
               onClick={onNavigate}
               title={isCollapsed ? `${data.user.name} (${data.user.email})` : undefined}
               className={cn(
@@ -573,14 +590,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         className="pb-safe-bar fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-border bg-background/92 px-1 pt-1 backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map(({ to, label, icon: IconComp }) => {
-          const count = to === '/dashboard/inbox' ? inboxCount : 0;
+          const count = to === '/w/$workspaceSlug/inbox' ? inboxCount : 0;
           const isActive =
-            to === '/dashboard' ? normalizedPath === '/dashboard' : normalizedPath.startsWith(to);
+            routeKey === to;
           return (
             <Link
               key={to}
               to={to}
-              activeOptions={{ exact: to === '/dashboard' }}
+              params={{ workspaceSlug }}
+              activeOptions={{ exact: to === '/w/$workspaceSlug' }}
               className="relative flex min-h-11 min-w-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-xs font-medium text-muted-foreground transition-[transform,color,background-color] duration-150 ease-[var(--ease-out)] active:scale-[0.96] [&.active]:bg-muted [&.active]:text-foreground"
             >
               <IconComp

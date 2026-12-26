@@ -1,5 +1,5 @@
-import type { HttpDb } from '@personal-os/db';
-import type { SessionUser } from '@personal-os/shared';
+import type { AppDb } from '@personal-os/db';
+import type { SessionUser, WorkspaceSummary } from '@personal-os/shared';
 
 export interface Env {
   ASSETS?: Fetcher;
@@ -22,7 +22,10 @@ export interface Env {
 
 export interface AppVariables {
   requestId: string;
-  db: HttpDb | null;
+  /** Set by requireSession; public routes must not read it. */
+  db: AppDb;
+  /** Set by requireWorkspace; only `/api/workspaces/:workspaceId` routes may read it. */
+  workspace: WorkspaceSummary;
   sessionUser: SessionUser | null;
   sessionId: string | null;
 }

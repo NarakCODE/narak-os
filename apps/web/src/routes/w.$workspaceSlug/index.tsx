@@ -21,17 +21,15 @@ import {
   WorkspaceErrorState,
 } from '@/components/WorkspaceChrome';
 import { cn } from '@/lib/utils';
-import {
-  formatCalendarDate,
-  formatShortDate,
-  useBootstrapQuery,
-} from '@/lib/workspace-meta';
+import { formatCalendarDate, formatShortDate } from '@/lib/workspace-meta';
+import { useBootstrapQuery } from '@/lib/workspace-context';
 
-export const Route = createFileRoute('/dashboard/')({
+export const Route = createFileRoute('/w/$workspaceSlug/')({
   component: TodayPage,
 });
 
 function TodayPage() {
+  const { workspaceSlug } = Route.useParams();
   const { data, error, isLoading, refetch, isFetching } = useBootstrapQuery();
 
   if (error) {
@@ -66,7 +64,7 @@ function TodayPage() {
       label: 'Morning Top 3',
       value: `${data?.todayLog?.topThreeTaskIds.length ?? 0}/3`,
       hint: 'Daily focus slots',
-      to: '/dashboard/tasks' as const,
+      to: '/w/$workspaceSlug/tasks' as const,
       icon: TargetIcon,
       accent: false,
     },
@@ -74,7 +72,7 @@ function TodayPage() {
       label: 'Untriaged Inbox',
       value: String(inboxItems.length),
       hint: inboxItems.length > 0 ? 'Waiting for triage' : 'Inbox clear',
-      to: '/dashboard/inbox' as const,
+      to: '/w/$workspaceSlug/inbox' as const,
       icon: TrayIcon,
       accent: inboxItems.length > 0,
     },
@@ -82,7 +80,7 @@ function TodayPage() {
       label: 'Due & Overdue',
       value: String(overdueOrToday.length),
       hint: overdueOrToday.length > 0 ? 'Scheduled for today' : 'Nothing overdue',
-      to: '/dashboard/tasks' as const,
+      to: '/w/$workspaceSlug/tasks' as const,
       icon: CalendarBlankIcon,
       accent: false,
     },
@@ -90,7 +88,7 @@ function TodayPage() {
       label: 'Active Projects',
       value: String(activeProjects.length),
       hint: 'In flight across areas',
-      to: '/dashboard/projects' as const,
+      to: '/w/$workspaceSlug/projects' as const,
       icon: KanbanIcon,
       accent: false,
     },
@@ -136,6 +134,7 @@ function TodayPage() {
           <Link
             key={label}
             to={to}
+            params={{ workspaceSlug }}
             className="group flex min-w-0 flex-col gap-2.5 rounded-[min(var(--radius-4xl),24px)] border border-transparent bg-card p-4 text-card-foreground shadow-[var(--shadow-border)] transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-muted/40 hover:shadow-[var(--shadow-border-hover)] active:scale-[0.98]"
           >
             <div className="flex items-center justify-between gap-2">
@@ -215,7 +214,8 @@ function TodayPage() {
                   {overdueOrToday.length}
                 </Badge>
                 <Link
-                  to="/dashboard/tasks"
+                  to="/w/$workspaceSlug/tasks"
+                  params={{ workspaceSlug }}
                   className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                 >
                   View all
@@ -273,7 +273,8 @@ function TodayPage() {
                   {inboxItems.length}
                 </Badge>
                 <Link
-                  to="/dashboard/inbox"
+                  to="/w/$workspaceSlug/inbox"
+                  params={{ workspaceSlug }}
                   className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                 >
                   Open inbox
@@ -318,7 +319,8 @@ function TodayPage() {
                   {activeProjects.length}
                 </Badge>
                 <Link
-                  to="/dashboard/projects"
+                  to="/w/$workspaceSlug/projects"
+                  params={{ workspaceSlug }}
                   className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                 >
                   All projects

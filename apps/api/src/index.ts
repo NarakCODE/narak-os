@@ -1,27 +1,18 @@
 import { Hono } from 'hono';
-import { zValidator } from '@hono/zod-validator';
-import { and, asc, desc, eq, isNull, lte, ne, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import {
-  areas,
-  createDb,
-  dailyLogs,
-  inboxItems,
-  notes,
-  projects,
-  tasks,
-  user,
-} from '@personal-os/db';
-import {
-  formatLocalDate,
-  generateId,
-  timeZoneSchema,
-  type BootstrapPayload,
-} from '@personal-os/shared';
+import { user } from '@personal-os/db';
+import { generateId, timeZoneSchema, type SessionPayload } from '@personal-os/shared';
 import { createAuth, isAuthConfigured } from './auth';
+import { defaultDeps, type AppDeps } from './deps';
 import type { AppEnv } from './env';
+import { AppError } from './lib/errors';
 import { isR2Configured } from './lib/r2';
+import { jsonBody } from './lib/validate';
 import { errorResponse, requireSession } from './middleware/auth';
+import { invitationRoutes } from './routes/invitations';
+import { workspaceRoutes } from './routes/workspaces';
+import { listWorkspaces } from './services/workspaces';
 
 function constantTimeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
@@ -45,13 +36,13 @@ function parseAllowedTelegramIds(raw: string | undefined): Set<string> {
   );
 }
 
-export function createApp() {
+export function createApp(overrides: Partial<AppDeps> = {}) {
+  const deps: AppDeps = { ...defaultDeps, ...overrides };
   const app = new Hono<AppEnv>();
 
   app.use('*', async (c, next) => {
     const requestId = c.req.header('x-request-id') ?? generateId();
     c.set('requestId', requestId);
-    c.set('db', null);
     c.set('sessionUser', null);
     c.set('sessionId', null);
     await next();
@@ -62,6 +53,9 @@ export function createApp() {
   });
 
   app.onError((err, c) => {
+    if (err instanceof AppError) {
+      return errorResponse(err.status, err.code, err.message, err.fieldErrors);
+    }
     console.error(`[${c.get('requestId')}] unhandled error`, err);
     return errorResponse(500, 'INTERNAL_ERROR', 'An unexpected error occurred.');
   });
@@ -110,6 +104,7 @@ export function createApp() {
     return c.json({ ok: true, queued: false, milestone: 'm4-pending' }, 202);
   });
 
+  const sessionGate = requireSession(deps);
   app.use('/api/*', async (c, next) => {
     if (
       c.req.path === '/api/health' ||
@@ -118,166 +113,31 @@ export function createApp() {
     ) {
       return next();
     }
-    return requireSession(c, next);
+    return sessionGate(c, next);
   });
 
-  app.get('/api/bootstrap', async (c) => {
+  app.get('/api/session', async (c) => {
     const sessionUser = c.get('sessionUser')!;
-    const db = createDb(c.env.DATABASE_URL);
-    const serverDate = formatLocalDate(new Date(), sessionUser.timezone);
-
-    const [areaRows, projectRows, taskRows, inboxRows, pinnedNoteRows, logRows] = await Promise.all([
-      db
-        .select({
-          id: areas.id,
-          name: areas.name,
-          slug: areas.slug,
-          colorToken: areas.colorToken,
-          icon: areas.icon,
-          sortKey: areas.sortKey,
-        })
-        .from(areas)
-        .where(and(eq(areas.userId, sessionUser.id), isNull(areas.archivedAt)))
-        .orderBy(asc(areas.sortKey)),
-      db
-        .select({
-          id: projects.id,
-          areaId: projects.areaId,
-          title: projects.title,
-          summary: projects.summary,
-          status: projects.status,
-          health: projects.health,
-          targetDate: projects.targetDate,
-          overviewNoteId: projects.overviewNoteId,
-          sortKey: projects.sortKey,
-          updatedAt: projects.updatedAt,
-        })
-        .from(projects)
-        .where(
-          and(
-            eq(projects.userId, sessionUser.id),
-            isNull(projects.deletedAt),
-            isNull(projects.archivedAt),
-          ),
-        )
-        .orderBy(asc(projects.sortKey)),
-      db
-        .select({
-          id: tasks.id,
-          projectId: tasks.projectId,
-          parentTaskId: tasks.parentTaskId,
-          title: tasks.title,
-          description: tasks.description,
-          status: tasks.status,
-          priority: tasks.priority,
-          dueDate: tasks.dueDate,
-          scheduledDate: tasks.scheduledDate,
-          completedAt: tasks.completedAt,
-          recurrenceRule: tasks.recurrenceRule,
-          sortKey: tasks.sortKey,
-          updatedAt: tasks.updatedAt,
-        })
-        .from(tasks)
-        .where(
-          and(
-            eq(tasks.userId, sessionUser.id),
-            isNull(tasks.deletedAt),
-            or(
-              and(ne(tasks.status, 'done'), ne(tasks.status, 'canceled')),
-              lte(tasks.scheduledDate, serverDate),
-            ),
-          ),
-        )
-        .orderBy(asc(tasks.sortKey)),
-      db
-        .select({
-          id: inboxItems.id,
-          content: inboxItems.content,
-          url: inboxItems.url,
-          source: inboxItems.source,
-          attachmentId: inboxItems.attachmentId,
-          createdAt: inboxItems.createdAt,
-        })
-        .from(inboxItems)
-        .where(
-          and(
-            eq(inboxItems.userId, sessionUser.id),
-            isNull(inboxItems.triagedAt),
-            isNull(inboxItems.deletedAt),
-          ),
-        )
-        .orderBy(desc(inboxItems.createdAt)),
-      db
-        .select({
-          id: notes.id,
-          parentNoteId: notes.parentNoteId,
-          projectId: notes.projectId,
-          title: notes.title,
-          isPinned: notes.isPinned,
-          updatedAt: notes.updatedAt,
-        })
-        .from(notes)
-        .where(
-          and(
-            eq(notes.userId, sessionUser.id),
-            isNull(notes.deletedAt),
-            eq(notes.isPinned, true),
-          ),
-        )
-        .orderBy(desc(notes.updatedAt)),
-      db
-        .select({
-          id: dailyLogs.id,
-          logDate: dailyLogs.logDate,
-          topThreeTaskIds: dailyLogs.topThreeTaskIds,
-          morningIntention: dailyLogs.morningIntention,
-          shutdownSummary: dailyLogs.shutdownSummary,
-          contentJson: dailyLogs.contentJson,
-          contentText: dailyLogs.contentText,
-          updatedAt: dailyLogs.updatedAt,
-        })
-        .from(dailyLogs)
-        .where(and(eq(dailyLogs.userId, sessionUser.id), eq(dailyLogs.logDate, serverDate)))
-        .limit(1),
-    ]);
-
-    const todayRow = logRows[0];
-    const payload: BootstrapPayload = {
+    const payload: SessionPayload = {
       user: sessionUser,
-      serverDate,
-      areas: areaRows,
-      projects: projectRows.map((p) => ({ ...p, updatedAt: p.updatedAt.toISOString() })),
-      tasks: taskRows.map((t) => ({
-        ...t,
-        completedAt: t.completedAt ? t.completedAt.toISOString() : null,
-        updatedAt: t.updatedAt.toISOString(),
-      })),
-      inbox: inboxRows.map((i) => ({ ...i, createdAt: i.createdAt.toISOString() })),
-      pinnedNotes: pinnedNoteRows.map((n) => ({ ...n, updatedAt: n.updatedAt.toISOString() })),
-      todayLog: todayRow
-        ? { ...todayRow, updatedAt: todayRow.updatedAt.toISOString() }
-        : null,
+      workspaces: await listWorkspaces(c.get('db'), sessionUser.id),
     };
-
     return c.json(payload);
   });
 
+  app.route('/api/workspaces', workspaceRoutes(deps));
+  app.route('/api/invitations', invitationRoutes(deps));
+
   app.patch(
     '/api/settings/timezone',
-    zValidator('json', z.object({ timezone: timeZoneSchema }), (res, _c) => {
-      if (!res.success) {
-        return errorResponse(400, 'VALIDATION_ERROR', 'Invalid timezone.', z.flattenError(res.error).fieldErrors);
-      }
-      return undefined;
-    }),
+    jsonBody(z.object({ timezone: timeZoneSchema })),
     async (c) => {
-      const sessionUser = c.get('sessionUser')!;
       const { timezone } = c.req.valid('json');
-      const db = createDb(c.env.DATABASE_URL);
-      await db
+      await c
+        .get('db')
         .update(user)
         .set({ timezone, updatedAt: new Date() })
-        .where(eq(user.id, sessionUser.id));
+        .where(eq(user.id, c.get('sessionUser')!.id));
       return c.json({ timezone });
     },
   );

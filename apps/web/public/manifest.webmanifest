@@ -2,7 +2,7 @@
   "name": "NarakOS",
   "short_name": "NarakOS",
   "description": "Single-owner, keyboard-first personal operating system for daily focus, capture, projects, and notes.",
-  "start_url": "/dashboard",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",

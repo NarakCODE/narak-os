@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { isSafeInternalPath } from '@personal-os/shared';
 import { GithubLogoIcon, KeyIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -17,13 +19,31 @@ import { Separator } from '@/components/ui/separator';
 import { authClient } from '@/lib/auth-client';
 import { BRAND, formatPageTitle } from '@/lib/brand';
 
+interface LoginSearch {
+  redirect?: string;
+  error?: string;
+}
+
 export const Route = createFileRoute('/_auth/login')({
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    redirect:
+      typeof search.redirect === 'string' && isSafeInternalPath(search.redirect)
+        ? search.redirect
+        : undefined,
+    error: typeof search.error === 'string' ? search.error : undefined,
+  }),
   component: LoginPage,
 });
 
 function LoginPage() {
-  const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { redirect = '/', error: callbackError } = Route.useSearch();
+  const [error, setError] = useState<string | null>(
+    callbackError
+      ? 'GitHub sign-in was not completed. New accounts need a pending invitation sent to their verified GitHub email.'
+      : null,
+  );
   const [busy, setBusy] = useState<'github' | 'passkey' | null>(null);
 
   useEffect(() => {
@@ -36,7 +56,8 @@ function LoginPage() {
     try {
       const res = await authClient.signIn.social({
         provider: 'github',
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: `${window.location.origin}${redirect}`,
+        errorCallbackURL: `${window.location.origin}/login?redirect=${encodeURIComponent(redirect)}`,
       });
       if (res.error) setError(res.error.message ?? 'GitHub sign-in failed.');
     } catch {
@@ -54,7 +75,8 @@ function LoginPage() {
       if (res?.error) {
         setError(res.error.message ?? 'Passkey sign-in failed.');
       } else {
-        await navigate({ to: '/dashboard' });
+        qc.clear();
+        router.history.push(redirect);
       }
     } catch {
       setError('Passkey sign-in failed or was canceled.');
@@ -72,10 +94,10 @@ function LoginPage() {
           </h1>
         </CardTitle>
         <CardAction className="lg:hidden">
-          <Badge variant="secondary">Owner-locked</Badge>
+          <Badge variant="secondary">Invite-only</Badge>
         </CardAction>
         <CardDescription>
-          Continue with your allowlisted GitHub account or a registered Passkey.
+          Continue with your GitHub account or a registered Passkey.
         </CardDescription>
       </CardHeader>
 
@@ -117,7 +139,7 @@ function LoginPage() {
       </CardContent>
 
       <CardFooter className="border-t border-border/70 pt-4 text-xs text-muted-foreground">
-        Access is locked to the configured workspace owner email.
+        New accounts need an invitation from a workspace Owner or Admin.
       </CardFooter>
     </Card>
   );

@@ -1,6 +1,6 @@
 # ADR-0008: UUIDv7 Primary Keys, OWNER_EMAIL Lock, and aws4fetch
 
-- **Status**: Accepted
+- **Status**: Accepted (single-owner lock superseded by [ADR-0009](0009-multi-workspace-tenancy.md))
 - **Date**: 2026-12-19
 
 ## Context
