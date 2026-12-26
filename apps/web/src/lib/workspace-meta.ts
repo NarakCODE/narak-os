@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   CalendarCheckIcon,
   CheckSquareIcon,
@@ -9,89 +8,84 @@ import {
   TrayIcon,
   type Icon,
 } from '@phosphor-icons/react';
-import { ApiClientError, BOOTSTRAP_QUERY_KEY, fetchBootstrap } from './api-client';
+import { ApiClientError } from './api-client';
 import { getThemeMode, subscribeThemeMode, type ThemeMode } from './theme';
 
 export type WorkspaceRoutePath =
-  | '/dashboard'
-  | '/dashboard/inbox'
-  | '/dashboard/tasks'
-  | '/dashboard/projects'
-  | '/dashboard/notes'
-  | '/dashboard/settings';
+  | '/w/$workspaceSlug'
+  | '/w/$workspaceSlug/inbox'
+  | '/w/$workspaceSlug/tasks'
+  | '/w/$workspaceSlug/projects'
+  | '/w/$workspaceSlug/notes'
+  | '/w/$workspaceSlug/settings';
 
 export interface NavItem {
-  to: Exclude<WorkspaceRoutePath, '/dashboard/settings'>;
+  to: Exclude<WorkspaceRoutePath, '/w/$workspaceSlug/settings'>;
   label: string;
   shortcut: string;
   icon: Icon;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/dashboard', label: 'Today', shortcut: 'T', icon: CalendarCheckIcon },
-  { to: '/dashboard/inbox', label: 'Inbox', shortcut: 'I', icon: TrayIcon },
-  { to: '/dashboard/tasks', label: 'Tasks', shortcut: 'K', icon: CheckSquareIcon },
-  { to: '/dashboard/projects', label: 'Projects', shortcut: 'P', icon: KanbanIcon },
-  { to: '/dashboard/notes', label: 'Notes', shortcut: 'N', icon: NoteBlankIcon },
+  { to: '/w/$workspaceSlug', label: 'Today', shortcut: 'T', icon: CalendarCheckIcon },
+  { to: '/w/$workspaceSlug/inbox', label: 'Inbox', shortcut: 'I', icon: TrayIcon },
+  { to: '/w/$workspaceSlug/tasks', label: 'Tasks', shortcut: 'K', icon: CheckSquareIcon },
+  { to: '/w/$workspaceSlug/projects', label: 'Projects', shortcut: 'P', icon: KanbanIcon },
+  { to: '/w/$workspaceSlug/notes', label: 'Notes', shortcut: 'N', icon: NoteBlankIcon },
 ];
 
 export const ROUTE_META: Record<
   WorkspaceRoutePath,
   { title: string; subtitle: string; icon: Icon; shortcut: string }
 > = {
-  '/dashboard': {
+  '/w/$workspaceSlug': {
     title: 'Today',
     subtitle: 'Daily focus, deadlines, and workspace pulse',
     icon: CalendarCheckIcon,
     shortcut: 'T',
   },
-  '/dashboard/inbox': {
+  '/w/$workspaceSlug/inbox': {
     title: 'Inbox',
     subtitle: 'Raw captures waiting for triage',
     icon: TrayIcon,
     shortcut: 'I',
   },
-  '/dashboard/tasks': {
+  '/w/$workspaceSlug/tasks': {
     title: 'Tasks',
     subtitle: 'Active work, deadlines, and scheduled execution',
     icon: CheckSquareIcon,
     shortcut: 'K',
   },
-  '/dashboard/projects': {
+  '/w/$workspaceSlug/projects': {
     title: 'Projects',
     subtitle: 'Finite outcomes across areas of responsibility',
     icon: KanbanIcon,
     shortcut: 'P',
   },
-  '/dashboard/notes': {
+  '/w/$workspaceSlug/notes': {
     title: 'Notes',
     subtitle: 'Pinned pages and connected knowledge',
     icon: NoteBlankIcon,
     shortcut: 'N',
   },
-  '/dashboard/settings': {
+  '/w/$workspaceSlug/settings': {
     title: 'Settings',
-    subtitle: 'Appearance, timezone, shortcuts, and account',
+    subtitle: 'Workspace, members, appearance, and account',
     icon: GearSixIcon,
     shortcut: 'S',
   },
 };
 
-export function useBootstrapQuery(enabled = true) {
-  return useQuery({
-    queryKey: BOOTSTRAP_QUERY_KEY,
-    queryFn: fetchBootstrap,
-    enabled,
-    retry: (count, err) => {
-      if (
-        err instanceof ApiClientError &&
-        (err.status === 401 || err.status === 403 || err.status === 503)
-      ) {
-        return false;
-      }
-      return count < 1;
-    },
-  });
+/** Maps a pathname such as `/w/acme/inbox/` to its route pattern; unknown pages map to Today. */
+export function toWorkspaceRoute(pathname: string): WorkspaceRoutePath {
+  const pattern = pathname.replace(/\/+$/, '').replace(/^\/w\/[^/]+/, '/w/$$workspaceSlug');
+  return (pattern in ROUTE_META ? pattern : '/w/$workspaceSlug') as WorkspaceRoutePath;
+}
+
+/** Errors a retry cannot fix: signed out, forbidden, no longer a member, or unconfigured. */
+export function shouldRetryQuery(count: number, err: Error): boolean {
+  if (err instanceof ApiClientError && [401, 403, 404, 410, 503].includes(err.status)) return false;
+  return count < 1;
 }
 
 export function useThemeMode(): ThemeMode {

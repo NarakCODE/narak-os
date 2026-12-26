@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { sortKeyBetween } from '@personal-os/shared';
-import { areas, createDb, user } from './index';
+import { areas, createDb, user, workspaceMemberships } from './index';
 
 const STARTER_AREAS = [
   { name: 'Engineering', slug: 'engineering', colorToken: 'blue', icon: 'code' },
@@ -23,14 +23,25 @@ async function main() {
     return;
   }
 
+  const [membership] = await db
+    .select({ workspaceId: workspaceMemberships.workspaceId })
+    .from(workspaceMemberships)
+    .where(and(eq(workspaceMemberships.userId, owner.id), eq(workspaceMemberships.role, 'owner')))
+    .orderBy(asc(workspaceMemberships.createdAt))
+    .limit(1);
+  if (!membership) {
+    console.log(`${ownerEmail} does not own a workspace yet; create one in the app first.`);
+    return;
+  }
+
   let prevKey: string | null = null;
   for (const area of STARTER_AREAS) {
     const sortKey = sortKeyBetween(prevKey, null);
     prevKey = sortKey;
     await db
       .insert(areas)
-      .values({ userId: owner.id, ...area, sortKey })
-      .onConflictDoNothing({ target: [areas.userId, areas.slug] });
+      .values({ workspaceId: membership.workspaceId, userId: owner.id, ...area, sortKey })
+      .onConflictDoNothing({ target: [areas.workspaceId, areas.slug] });
   }
   console.log(`Seeded starter areas for ${ownerEmail}.`);
 }

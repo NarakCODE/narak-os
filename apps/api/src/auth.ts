@@ -2,13 +2,21 @@ import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { passkey } from '@better-auth/passkey';
-import { createDb, schema } from '@personal-os/db';
+import { createDb, schema, type AppDb } from '@personal-os/db';
 import { DEFAULT_TIMEZONE, generateId } from '@personal-os/shared';
 import type { Env } from './env';
+import { hasOpenInvitation } from './services/invitations';
 
-function isAllowedOwnerEmail(email: string | undefined, ownerEmail: string | undefined): boolean {
-  if (!email || !ownerEmail) return false;
-  return email.trim().toLowerCase() === ownerEmail.trim().toLowerCase();
+/** Public sign-up stays closed: only OWNER_EMAIL or a verified address with an open invitation. */
+export async function canRegister(
+  db: AppDb,
+  candidate: { email?: string; emailVerified?: boolean },
+  ownerEmail: string | undefined,
+): Promise<boolean> {
+  const email = candidate.email?.trim().toLowerCase();
+  if (!email || !candidate.emailVerified) return false;
+  if (ownerEmail && email === ownerEmail.trim().toLowerCase()) return true;
+  return hasOpenInvitation(db, email);
 }
 
 export function isAuthConfigured(env: Env): boolean {
@@ -75,9 +83,9 @@ export function createAuth(env: Env) {
       user: {
         create: {
           before: async (createdUser) => {
-            if (!createdUser.emailVerified || !isAllowedOwnerEmail(createdUser.email, env.OWNER_EMAIL)) {
+            if (!(await canRegister(db, createdUser, env.OWNER_EMAIL))) {
               throw new APIError('FORBIDDEN', {
-                message: 'Registration is restricted to the configured owner account.',
+                message: 'Registration requires a pending workspace invitation.',
               });
             }
             return { data: createdUser };

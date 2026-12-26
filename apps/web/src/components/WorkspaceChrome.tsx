@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import {
   CheckCircleIcon,
   CircleIcon,
@@ -64,6 +64,8 @@ export function WorkspaceErrorState({
   error: Error;
   onRetry: () => void;
 }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
   if (error instanceof ApiClientError && error.status === 401) {
     return (
       <Card className="max-w-lg">
@@ -78,10 +80,10 @@ export function WorkspaceErrorState({
         </CardHeader>
         <CardContent className="flex flex-col items-start gap-4">
           <p className="text-sm leading-[1.55] text-muted-foreground">
-            {BRAND.name} is owner-locked. Sign in with your allowlisted GitHub account or Passkey to
-            load your workspace.
+            {BRAND.name} is invite-only. Sign in with your GitHub account or Passkey to load your
+            workspaces.
           </p>
-          <Button render={<Link to="/login" />}>Sign in</Button>
+          <Button render={<Link to="/login" search={{ redirect: pathname }} />}>Sign in</Button>
         </CardContent>
       </Card>
     );

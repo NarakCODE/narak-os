@@ -10,7 +10,7 @@ Use Node.js 20.19+ and pnpm 12.6. From the repository root:
 
 - `pnpm dev` starts the API on port 8787 and web app on 5173.
 - `pnpm build` builds all configured workspaces; `pnpm typecheck` runs TypeScript checks.
-- `pnpm test` runs configured Vitest suites (currently API and shared).
+- `pnpm test` runs configured Vitest suites (currently API, db, and shared).
 - `pnpm db:generate`, `pnpm db:migrate`, and `pnpm db:seed` manage the database; migrations prefer `DATABASE_URL_UNPOOLED`.
 
 Use `.env.example` as the environment-variable reference and keep credentials in ignored local env files.
@@ -21,7 +21,7 @@ Use strict TypeScript with two-space indentation, single quotes, semicolons, and
 
 ## Testing Guidelines
 
-Name Vitest files `*.test.ts` under `src/__tests__`. Add focused tests for shared helpers and API boundaries when changing their behavior. There is no configured coverage threshold or web test suite.
+API and migration tests run against in-process Postgres (PGlite) with the real migrations. Scope every content query by `workspace_id`, and put workspace routes under `/api/workspaces/:workspaceId` so the isolation test covers them. Name Vitest files `*.test.ts` under `src/__tests__`. Add focused tests for shared helpers and API boundaries when changing their behavior. There is no configured coverage threshold or web test suite.
 
 ## Commits and Pull Requests
 

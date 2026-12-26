@@ -16,9 +16,9 @@ import {
   ProjectStatusBadge,
   WorkspaceErrorState,
 } from '@/components/WorkspaceChrome';
-import { useBootstrapQuery } from '@/lib/workspace-meta';
+import { useBootstrapQuery } from '@/lib/workspace-context';
 
-export const Route = createFileRoute('/dashboard/projects')({
+export const Route = createFileRoute('/w/$workspaceSlug/projects')({
   component: ProjectsPage,
 });
 

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  WORKSPACE_ROLES,
   formatLocalDate,
   generateId,
   isSafeInternalPath,
   isUuid,
   nextRecurrenceDate,
+  roleCan,
+  slugifyWorkspaceName,
   sortKeyBetween,
+  workspaceSlugSchema,
 } from '../index';
 
 describe('shared helpers', () => {
@@ -39,5 +43,29 @@ describe('shared helpers', () => {
     expect(isSafeInternalPath('/tasks')).toBe(true);
     expect(isSafeInternalPath('//evil.com')).toBe(false);
     expect(isSafeInternalPath('https://evil.com')).toBe(false);
+  });
+});
+
+describe('workspaces', () => {
+  it('matches the role and permission matrix', () => {
+    const allowed = (permission: Parameters<typeof roleCan>[1]) =>
+      WORKSPACE_ROLES.filter((role) => roleCan(role, permission));
+    expect(allowed('workspace:view')).toEqual(['owner', 'admin', 'member']);
+    expect(allowed('tasks:manage')).toEqual(['owner', 'admin', 'member']);
+    expect(allowed('projects:manage')).toEqual(['owner', 'admin', 'member']);
+    expect(allowed('members:manage')).toEqual(['owner', 'admin']);
+    expect(allowed('settings:manage')).toEqual(['owner', 'admin']);
+    expect(allowed('ownership:transfer')).toEqual(['owner']);
+    expect(allowed('workspace:delete')).toEqual(['owner']);
+  });
+
+  it('suggests slugs that pass validation', () => {
+    expect(slugifyWorkspaceName('  Café & Co. — Studio  ')).toBe('cafe-co-studio');
+    expect(slugifyWorkspaceName('ខ្មែរ')).toBe('');
+    const long = slugifyWorkspaceName(`${'a'.repeat(47)} b`);
+    expect(workspaceSlugSchema.safeParse(long).success).toBe(true);
+    for (const bad of ['a', '-a', 'a--b', 'A-b', 'a/b']) {
+      expect(workspaceSlugSchema.safeParse(bad).success).toBe(false);
+    }
   });
 });

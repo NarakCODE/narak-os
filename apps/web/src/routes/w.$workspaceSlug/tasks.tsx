@@ -12,9 +12,9 @@ import {
   WorkspaceErrorState,
 } from '@/components/WorkspaceChrome';
 import { cn } from '@/lib/utils';
-import { useBootstrapQuery } from '@/lib/workspace-meta';
+import { useBootstrapQuery } from '@/lib/workspace-context';
 
-export const Route = createFileRoute('/dashboard/tasks')({
+export const Route = createFileRoute('/w/$workspaceSlug/tasks')({
   component: TasksPage,
 });
 

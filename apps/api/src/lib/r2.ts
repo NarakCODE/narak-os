@@ -17,11 +17,11 @@ export function isR2Configured(env: Env): boolean {
   );
 }
 
-export function buildAttachmentKey(userId: string, filename: string): string {
+export function buildAttachmentKey(workspaceId: string, filename: string): string {
   const dotIdx = filename.lastIndexOf('.');
   const rawExt = dotIdx >= 0 ? filename.slice(dotIdx).toLowerCase() : '';
   const ext = SAFE_EXT_RE.test(rawExt) ? rawExt : '';
-  return `attachments/${userId}/${generateId()}${ext}`;
+  return `workspaces/${workspaceId}/attachments/${generateId()}${ext}`;
 }
 
 export function assertValidAttachmentMeta(mimeType: string, sizeBytes: number): void {
